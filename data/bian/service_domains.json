@@ -1,0 +1,86 @@
+[
+  {
+    "name": "LoanProcessing",
+    "description": "Handles the processing of loan applications from initiation through approval, including application capture, evaluation, approval decisions, and status tracking for consumer and commercial loans.",
+    "business_area": "Operations and Execution",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update", "Execution"],
+    "example_operations": ["initiate loan application", "retrieve loan application status", "update loan approval decision", "process loan disbursement"]
+  },
+  {
+    "name": "CustomerOffer",
+    "description": "Manages the development and presentation of product and service offers to customers, including offer creation, negotiation, and acceptance tracking.",
+    "business_area": "Sales and Service",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update"],
+    "example_operations": ["create customer offer", "retrieve offer details", "update offer terms", "track offer acceptance"]
+  },
+  {
+    "name": "ProductBrokering",
+    "description": "Matches customer needs with available products and services from internal and external providers, brokering the best product fit for a customer requirement.",
+    "business_area": "Sales and Service",
+    "behavior_qualifiers": ["Initiation", "Retrieval"],
+    "example_operations": ["match products to customer needs", "retrieve brokered product options"]
+  },
+  {
+    "name": "PaymentOrder",
+    "description": "Handles the capture, validation, and management of payment orders and instructions, including standing orders, transfers, and payment scheduling.",
+    "business_area": "Operations and Execution",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update", "Control"],
+    "example_operations": ["initiate payment order", "retrieve payment status", "cancel payment order", "schedule recurring payment"]
+  },
+  {
+    "name": "PaymentExecution",
+    "description": "Executes validated payment transactions across clearing and settlement networks, handling routing, settlement, and confirmation of payments.",
+    "business_area": "Operations and Execution",
+    "behavior_qualifiers": ["Execution", "Retrieval", "Control"],
+    "example_operations": ["execute payment transaction", "retrieve settlement status", "route payment to clearing network"]
+  },
+  {
+    "name": "CustomerCurrentAccount",
+    "description": "Manages current/checking account facilities including account opening, balance management, transaction posting, overdrafts, and account servicing.",
+    "business_area": "Products",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update", "Control"],
+    "example_operations": ["open current account", "retrieve account balance", "post account transaction", "manage overdraft limit"]
+  },
+  {
+    "name": "SavingsAccount",
+    "description": "Manages savings account products including account opening, interest accrual, deposits, withdrawals, and term management.",
+    "business_area": "Products",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update"],
+    "example_operations": ["open savings account", "retrieve savings balance", "calculate interest accrual", "process deposit"]
+  },
+  {
+    "name": "CardAuthorization",
+    "description": "Handles real-time authorization of card transactions including limit checks, fraud screening hooks, and authorization decision management for debit and credit cards.",
+    "business_area": "Cards",
+    "behavior_qualifiers": ["Execution", "Retrieval", "Control"],
+    "example_operations": ["authorize card transaction", "retrieve authorization status", "decline card transaction"]
+  },
+  {
+    "name": "CustomerCreditRating",
+    "description": "Assesses and maintains customer credit ratings and scores, aggregating internal behavior and external bureau data to support credit decisions.",
+    "business_area": "Risk and Compliance",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update"],
+    "example_operations": ["assess customer credit rating", "retrieve credit score", "refresh bureau data"]
+  },
+  {
+    "name": "PartyReferenceDataDirectory",
+    "description": "Maintains the master directory of party/customer reference data including identity details, contact information, and relationship records.",
+    "business_area": "Reference Data",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update"],
+    "example_operations": ["register party reference data", "retrieve customer details", "update contact information"]
+  },
+  {
+    "name": "FraudDetection",
+    "description": "Detects potentially fraudulent activity across transactions and channels using rules and models, raising alerts and managing fraud case evaluation.",
+    "business_area": "Risk and Compliance",
+    "behavior_qualifiers": ["Execution", "Retrieval", "Control"],
+    "example_operations": ["evaluate transaction for fraud", "retrieve fraud alerts", "block suspicious activity"]
+  },
+  {
+    "name": "CustomerRelationshipManagement",
+    "description": "Manages the overall customer relationship including relationship plans, customer interactions, servicing history, and relationship development activities.",
+    "business_area": "Sales and Service",
+    "behavior_qualifiers": ["Initiation", "Retrieval", "Update"],
+    "example_operations": ["establish customer relationship", "retrieve relationship summary", "log customer interaction"]
+  }
+]

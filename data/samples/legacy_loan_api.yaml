@@ -1,0 +1,103 @@
+swagger: "2.0"
+info:
+  title: Legacy Loan Mainframe API
+  description: Screen-scraped contract for the LOANSYS mainframe loan module.
+  version: "1.0"
+basePath: /api/v1
+paths:
+  /LOAN_APP_PROC:
+    post:
+      summary: Process a new loan application
+      description: >-
+        Submits a new consumer loan application to the LOANSYS mainframe for
+        processing. Captures applicant details, requested amount, and term,
+        then initiates the underwriting workflow.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              CUST_ID:
+                type: string
+                description: Customer identifier
+              LOAN_AMT:
+                type: number
+                description: Requested loan amount
+              LOAN_TERM_MM:
+                type: integer
+                description: Loan term in months
+              PROD_CD:
+                type: string
+                description: Loan product code
+            required: [CUST_ID, LOAN_AMT, LOAN_TERM_MM]
+      responses:
+        "201":
+          description: Application accepted for processing
+          schema:
+            type: object
+            properties:
+              APP_ID:
+                type: string
+              STAT_CD:
+                type: string
+  /LOAN_APP_STAT:
+    get:
+      summary: Get loan application status
+      description: >-
+        Retrieves the current underwriting status and decision history for a
+        loan application by application identifier.
+      parameters:
+        - name: APP_ID
+          in: query
+          required: true
+          type: string
+          description: Loan application identifier
+      responses:
+        "200":
+          description: Current application status
+          schema:
+            type: object
+            properties:
+              APP_ID:
+                type: string
+              STAT_CD:
+                type: string
+              STAT_DT:
+                type: string
+  /LOAN_APPROVAL_UPD:
+    put:
+      summary: Update loan approval decision
+      description: >-
+        Records or amends the approval decision on a pending loan application,
+        including approved amount, rate, and underwriter notes.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              APP_ID:
+                type: string
+              APPRV_FLAG:
+                type: string
+                description: Y/N approval flag
+              APPRV_AMT:
+                type: number
+              RATE_PCT:
+                type: number
+              UW_NOTES:
+                type: string
+            required: [APP_ID, APPRV_FLAG]
+      responses:
+        "200":
+          description: Decision recorded
+          schema:
+            type: object
+            properties:
+              APP_ID:
+                type: string
+              STAT_CD:
+                type: string
