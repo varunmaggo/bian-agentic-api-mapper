@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIAN Agentic API Mapper — Observability</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 24px;
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .subtitle { color: #94a3b8; margin: 0 0 24px; }
+  .cards { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .card {
+    background: #1e293b;
+    border-radius: 8px;
+    padding: 16px 24px;
+    min-width: 160px;
+    flex: 1;
+  }
+  .card .value { font-size: 28px; font-weight: 700; }
+  .card .label {
+    font-size: 12px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-top: 4px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: #1e293b; border-radius: 8px; padding: 16px; overflow-x: auto; }
+  .panel h3 { margin-top: 0; font-size: 15px; color: #cbd5e1; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #334155; white-space: nowrap; }
+  th { color: #94a3b8; font-weight: 600; }
+  .empty { color: #64748b; font-style: italic; padding: 12px 0; }
+  .updated { color: #475569; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>BIAN Agentic API Mapper</h1>
+  <p class="subtitle">Observability — single pane of glass</p>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Mappings by Service Domain</h3>
+      <canvas id="domainChart"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Mappings by Behavior Qualifier</h3>
+      <canvas id="qualifierChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Recent Runs</h3>
+      <div id="runsTable"></div>
+    </div>
+    <div class="panel">
+      <h3>Review Queue (low confidence)</h3>
+      <div id="reviewTable"></div>
+    </div>
+  </div>
+
+  <div class="updated" id="updated"></div>
+
+  <script>
+    let domainChart, qualifierChart;
+
+    function card(label, value) {
+      return `<div class="card"><div class="value">${value}</div><div class="label">${label}</div></div>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[c]));
+    }
+
+    function table(rows, columns) {
+      if (!rows.length) return '<div class="empty">No data yet — run the pipeline to populate this view.</div>';
+      const head = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('');
+      const body = rows.map((r) => {
+        const cells = columns.map((c) => {
+          const raw = c.render ? c.render(r[c.key], r) : r[c.key];
+          return `<td>${escapeHtml(raw)}</td>`;
+        }).join('');
+        return `<tr>${cells}</tr>`;
+      }).join('');
+      return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function barChart(canvas, chart, labels, data, color) {
+      if (chart) {
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = data;
+        chart.update();
+        return chart;
+      }
+      return new Chart(canvas, {
+        type: 'bar',
+        data: { labels, datasets: [{ data, backgroundColor: color }] },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+    }
+
+    function fmtTime(iso) {
+      return new Date(iso).toLocaleString();
+    }
+
+    function fmtConfidence(v) {
+      return v == null ? '-' : Number(v).toFixed(2);
+    }
+
+    async function refresh() {
+      const res = await fetch('/metrics');
+      const m = await res.json();
+
+      document.getElementById('cards').innerHTML = [
+        card('Total Runs', m.total_runs),
+        card('Endpoints Processed', m.total_endpoints),
+        card('Mapped', `${m.total_mapped} (${Math.round(m.mapped_rate * 100)}%)`),
+        card('Avg Confidence', m.avg_confidence.toFixed(2)),
+        card('Needs Review', m.total_needs_review),
+      ].join('');
+
+      domainChart = barChart(
+        document.getElementById('domainChart'), domainChart,
+        Object.keys(m.by_service_domain), Object.values(m.by_service_domain), '#38bdf8',
+      );
+      qualifierChart = barChart(
+        document.getElementById('qualifierChart'), qualifierChart,
+        Object.keys(m.by_behavior_qualifier), Object.values(m.by_behavior_qualifier), '#a78bfa',
+      );
+
+      document.getElementById('runsTable').innerHTML = table(m.recent_runs, [
+        { key: 'timestamp', label: 'Time', render: fmtTime },
+        { key: 'source', label: 'Source' },
+        { key: 'mapped', label: 'Mapped' },
+        { key: 'total', label: 'Total' },
+        { key: 'needs_review', label: 'Review' },
+        { key: 'avg_confidence', label: 'Avg Conf.' },
+      ]);
+
+      document.getElementById('reviewTable').innerHTML = table(m.review_queue, [
+        { key: 'timestamp', label: 'Time', render: fmtTime },
+        { key: 'source', label: 'Source' },
+        { key: 'endpoint', label: 'Endpoint' },
+        { key: 'bian_path', label: 'BIAN Path' },
+        { key: 'confidence', label: 'Confidence', render: fmtConfidence },
+      ]);
+
+      document.getElementById('updated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+    }
+
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

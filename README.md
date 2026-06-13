@@ -106,6 +106,24 @@ curl -X POST http://localhost:8000/map \
 
 Or open the interactive Swagger UI at: http://localhost:8000/docs
 
+### Observability Dashboard
+
+Every pipeline run — whether triggered via the CLI, the API, or the Lambda S3 trigger —
+is logged to `output/runs.jsonl`. A single-pane-of-glass dashboard reads this log:
+
+```
+http://localhost:8000/dashboard
+```
+
+It shows total runs, mapped/unmapped counts, average confidence, a breakdown of
+mappings by BIAN service domain and behavior qualifier, recent run history, and a
+review queue of endpoints that fell below `CONFIDENCE_THRESHOLD`.
+
+Raw data backing the dashboard is also available as JSON:
+
+- `GET /metrics` — aggregated stats across all runs
+- `GET /runs` — full run history, most recent first
+
 ---
 
 ## Project Structure
@@ -122,7 +140,10 @@ bian-agentic-api-mapper/
 │   ├── mapper.py         # Bedrock Claude mapping agent
 │   ├── generator.py      # BIAN OpenAPI 3.0 spec generator
 │   ├── pipeline.py       # End-to-end orchestrator (CLI entrypoint)
-│   └── api.py            # FastAPI REST interface
+│   ├── observability.py  # Run history + metrics for the dashboard
+│   ├── api.py            # FastAPI REST interface
+│   └── static/
+│       └── dashboard.html # Observability dashboard (single pane of glass)
 ├── lambda/
 │   └── handler.py        # AWS Lambda S3-trigger handler
 ├── data/
@@ -133,7 +154,9 @@ bian-agentic-api-mapper/
 ├── tests/
 │   ├── test_parser.py
 │   ├── test_mapper.py
-│   └── test_generator.py
+│   ├── test_generator.py
+│   ├── test_observability.py
+│   └── test_api.py
 ├── output/               # Generated BIAN OpenAPI specs (git-ignored)
 ├── .env.example
 ├── .gitignore

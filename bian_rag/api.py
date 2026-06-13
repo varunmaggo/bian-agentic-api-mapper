@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.responses import HTMLResponse
 
 from .pipeline import MappingPipeline
 
@@ -20,10 +21,30 @@ app = FastAPI(
 
 _pipeline = MappingPipeline()
 
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
 
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics() -> dict:
+    """Aggregate stats across all pipeline runs (CLI, API, Lambda) for the dashboard."""
+    return _pipeline.run_store.summary()
+
+
+@app.get("/runs")
+def runs() -> dict:
+    """Raw history of pipeline runs, most recent first."""
+    return {"runs": [r.model_dump() for r in reversed(_pipeline.run_store.load_runs())]}
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard() -> str:
+    """Single-pane-of-glass observability dashboard."""
+    return (STATIC_DIR / "dashboard.html").read_text()
 
 
 @app.post("/map")
