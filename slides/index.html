@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIAN Agentic API Mapper — Demo Deck</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg2: #1e293b;
+    --bg3: #334155;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #020617;
+    color: var(--fg);
+    overflow: hidden;
+  }
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 48px 64px 64px;
+    background: radial-gradient(1200px 600px at 80% -10%, #15233f 0%, var(--bg) 45%, #0a1120 100%);
+  }
+  .slide.active { display: flex; }
+  .slide h1 { font-size: 52px; line-height: 1.1; margin-bottom: 16px; }
+  .slide h2 {
+    font-size: 30px; margin-bottom: 24px; color: #f8fafc;
+    border-left: 4px solid var(--cyan); padding-left: 16px;
+  }
+  .slide h3 { font-size: 18px; color: var(--cyan); margin: 0 0 8px; }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: .18em; font-size: 13px;
+    color: var(--cyan); font-weight: 700; margin-bottom: 18px;
+  }
+  .lead { font-size: 22px; color: var(--muted); max-width: 60ch; line-height: 1.5; }
+  ul { list-style: none; }
+  li { font-size: 19px; line-height: 1.7; padding-left: 28px; position: relative; color: #cbd5e1; }
+  li::before { content: "▸"; color: var(--cyan); position: absolute; left: 0; }
+  li b { color: #f8fafc; }
+  .muted { color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; flex: 1; align-content: start; }
+  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 22px;
+  }
+  .card h3 { margin-bottom: 10px; }
+  .card p, .card li { font-size: 16px; line-height: 1.5; }
+  .card li { padding-left: 22px; }
+  .chip {
+    display: inline-block; background: var(--bg3); color: #e2e8f0;
+    border-radius: 999px; padding: 5px 14px; font-size: 14px; margin: 4px 6px 4px 0;
+    border: 1px solid #475569;
+  }
+  .chip.cy { border-color: var(--cyan); color: var(--cyan); }
+  .chip.vi { border-color: var(--violet); color: var(--violet); }
+  code, .mono { font-family: "SF Mono", "JetBrains Mono", Consolas, monospace; }
+  code {
+    background: #0b1222; border: 1px solid #1f2d4a; color: #93c5fd;
+    padding: 2px 7px; border-radius: 6px; font-size: 0.92em;
+  }
+  pre {
+    background: #0b1222; border: 1px solid #1f2d4a; border-radius: 10px;
+    padding: 18px 20px; font-size: 15px; line-height: 1.55; overflow: auto; color: #cbd5e1;
+  }
+  pre .k { color: var(--violet); }
+  pre .s { color: var(--green); }
+  pre .c { color: var(--dim); }
+  .center { align-items: center; justify-content: center; text-align: center; }
+  .kpis { display: flex; gap: 18px; margin-top: 28px; flex-wrap: wrap; }
+  .kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 18px 26px; }
+  .kpi .v { font-size: 34px; font-weight: 800; }
+  .kpi .l { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+  .shot {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 8px;
+    min-height: 0;
+  }
+  .shot img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  svg { width: 100%; height: 100%; }
+  .diagram { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; margin-top: 8px; }
+  .footer {
+    position: absolute; bottom: 22px; left: 64px; right: 64px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--dim); border-top: 1px solid #1e293b; padding-top: 12px;
+  }
+  .footer .brand { color: var(--muted); font-weight: 600; }
+  .progress { position: absolute; top: 0; left: 0; height: 3px; background: var(--cyan); transition: width .2s; z-index: 10; }
+  .hint { position: absolute; bottom: 22px; right: 64px; font-size: 12px; color: var(--dim); }
+  .pill { display:inline-block; font-size:13px; padding:3px 10px; border-radius:6px; font-weight:600; }
+  .pill.g { background: rgba(52,211,153,.15); color: var(--green); }
+  .pill.a { background: rgba(251,191,36,.15); color: var(--amber); }
+  .pill.r { background: rgba(248,113,113,.15); color: var(--red); }
+  table.flow { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  table.flow td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 17px; vertical-align: top; }
+  table.flow td.n { color: var(--cyan); font-weight: 700; width: 36px; }
+  table.domains, table.config, table.compare { width: 100%; border-collapse: collapse; }
+  table.domains th, table.domains td,
+  table.config th, table.config td,
+  table.compare th, table.compare td {
+    text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--border);
+    font-size: 14px; vertical-align: top;
+  }
+  table.config th, table.config td { font-size: 13px; padding: 6px 10px; }
+  table.domains th, table.config th, table.compare th {
+    color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
+  }
+  table.domains td:first-child, table.config td:first-child { font-family: "SF Mono", "JetBrains Mono", Consolas, monospace; color: #93c5fd; white-space: nowrap; }
+  table.compare td.arrow, table.compare th.arrow { text-align: center; color: var(--cyan); width: 32px; }
+  @media print {
+    body { overflow: visible; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; }
+    .progress, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 — TITLE -->
+  <section class="slide active center">
+    <div class="eyebrow">Agentic AI · RAG · Amazon Bedrock</div>
+    <h1>BIAN Agentic<br>API Mapper</h1>
+    <p class="lead" style="margin-top:18px">Automatically discover, map, and rewrite legacy banking APIs into
+      <b style="color:#f8fafc">BIAN-compliant OpenAPI 3.0</b> contracts — using Claude on Amazon Bedrock + retrieval-augmented generation over OpenSearch.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v" style="color:var(--cyan)">3</div><div class="l">Input formats</div></div>
+      <div class="kpi"><div class="v" style="color:var(--violet)">12+</div><div class="l">BIAN domains</div></div>
+      <div class="kpi"><div class="v" style="color:var(--green)">32</div><div class="l">Tests passing</div></div>
+      <div class="kpi"><div class="v" style="color:var(--amber)">1</div><div class="l">Pane of glass</div></div>
+    </div>
+  </section>
+
+  <!-- 2 — AGENDA -->
+  <section class="slide">
+    <div class="eyebrow">Agenda</div>
+    <h2>What we'll cover</h2>
+    <div class="cols-3" style="flex:1;align-content:start">
+      <div class="card"><h3>1 · The case</h3><p class="muted">The problem with legacy banking APIs, the business value, and the BIAN standard itself.</p></div>
+      <div class="card"><h3>2 · Architecture</h3><p class="muted">The agentic pipeline, the code map, the typed data model, and configuration.</p></div>
+      <div class="card"><h3>3 · The four flows</h3><p class="muted">Parse → Retrieve → Map → Generate, each with its inputs, internals, and outputs.</p></div>
+      <div class="card"><h3>4 · Trust & demo</h3><p class="muted">Confidence scoring, human-in-the-loop review, the CLI run, and the live dashboard.</p></div>
+      <div class="card"><h3>5 · Deployment</h3><p class="muted">FastAPI, event-driven Lambda, security/IAM, and the production topology.</p></div>
+      <div class="card"><h3>6 · Operations</h3><p class="muted">Cost, performance, testing, extensibility, the roadmap, and a glossary.</p></div>
+    </div>
+  </section>
+
+  <!-- 3 — PROBLEM -->
+  <section class="slide">
+    <div class="eyebrow">The Problem</div>
+    <h2>Legacy banking APIs don't speak BIAN</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>Core banking exposes <b>cryptic, mainframe-era endpoints</b> — <code>POST /LOAN_APP_PROC</code>, <code>GET /LOAN_APP_STAT</code>.</li>
+          <li>Contracts arrive as <b>Swagger 2.0, OpenAPI 3.x, or scanned PDFs</b> — inconsistent and undocumented.</li>
+          <li>Aligning them to the <b>BIAN Service Landscape</b> by hand is slow, expensive, and needs scarce domain experts.</li>
+          <li>Hundreds of endpoints × <b>350+ BIAN service domains</b> = a combinatorial mapping problem.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Why it matters</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">BIAN alignment is the foundation for interoperability, regulatory clarity, and a clean
+        microservices estate. Manual mapping is the bottleneck — and it's exactly the kind of
+        semantic, judgement-heavy work an LLM + RAG pipeline is built for.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 — BUSINESS VALUE -->
+  <section class="slide">
+    <div class="eyebrow">Why This Matters</div>
+    <h2>Business value &amp; use cases</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>Core banking modernization</b> — give a decades-old mainframe a BIAN-aligned API facade without touching the COBOL underneath.</li>
+          <li><b>M&amp;A integration</b> — normalize two banks' incompatible API estates onto one common service landscape.</li>
+          <li><b>Open Banking &amp; regulatory readiness</b> — BIAN alignment is a recognized path toward PSD2 / Open Banking interoperability.</li>
+          <li><b>Partner &amp; fintech ecosystems</b> — publish a consistent, discoverable API surface to third parties.</li>
+          <li><b>Microservices decomposition</b> — use BIAN service domains as natural seams for breaking apart a monolith.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What this saves</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">A manual mapping exercise across a mid-size bank's API estate
+        (hundreds of endpoints) can take <b style="color:#f8fafc">months of architect time</b>. This pipeline turns each
+        endpoint around in seconds, with a confidence score and reasoning attached — so experts review
+        <i>decisions</i>, not raw endpoints.</p>
+        <div class="kpis" style="margin-top:18px">
+          <div class="kpi"><div class="v" style="color:var(--cyan)">4.2s</div><div class="l">For 3 endpoints</div></div>
+          <div class="kpi"><div class="v" style="color:var(--green)">0.75</div><div class="l">Auto-approve bar</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 — SOLUTION -->
+  <section class="slide">
+    <div class="eyebrow">The Solution</div>
+    <h2>An agentic pipeline: parse → retrieve → map → generate</h2>
+    <div class="cols-3" style="flex:1;align-content:start">
+      <div class="card"><h3>1 · Parse</h3><p class="muted">Normalize any legacy contract (YAML / JSON / PDF) into a uniform endpoint model.</p></div>
+      <div class="card"><h3>2 · Retrieve</h3><p class="muted">Embed each endpoint and pull the top-K BIAN service-domain candidates via k-NN search.</p></div>
+      <div class="card"><h3>3 · Map</h3><p class="muted">Claude picks the best domain + behavior qualifier and returns a structured, scored decision.</p></div>
+      <div class="card"><h3>4 · Generate</h3><p class="muted">Emit a BIAN-aligned OpenAPI 3.0 spec, reusing legacy schemas where they exist.</p></div>
+      <div class="card"><h3>5 · Review</h3><p class="muted">Low-confidence mappings are flagged for a human-in-the-loop review queue.</p></div>
+      <div class="card"><h3>6 · Observe</h3><p class="muted">Every run feeds a single-pane-of-glass observability dashboard.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 — DESIGN PRINCIPLES -->
+  <section class="slide">
+    <div class="eyebrow">Design Philosophy</div>
+    <h2>Why "agentic" — and the principles behind it</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>Retrieval before reasoning</b> — ground the LLM in real BIAN candidates so it chooses, not invents.</li>
+          <li><b>Structured, scored output</b> — every decision is JSON with a confidence, never free text.</li>
+          <li><b>Human-in-the-loop by default</b> — low-confidence mappings escalate instead of silently shipping.</li>
+          <li><b>Format-agnostic core</b> — one normalized model means parsers and surfaces evolve independently.</li>
+          <li><b>Observable from day one</b> — every run is recorded, so the system explains itself.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Composable by injection</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">The retriever, mapper, and run store are all <b style="color:#f8fafc">injected dependencies</b>.
+        Swap Bedrock for another model, OpenSearch for another vector DB, or JSONL for DynamoDB —
+        without touching the orchestration. The same property is what makes the whole pipeline
+        testable with zero cloud access.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 — WHAT IS BIAN -->
+  <section class="slide">
+    <div class="eyebrow">Domain Primer</div>
+    <h2>What is BIAN?</h2>
+    <div class="cols">
+      <div>
+        <p class="lead" style="font-size:19px;margin-bottom:18px">The <b style="color:#f8fafc">Banking Industry Architecture Network</b> defines a standard
+        service landscape for banking capabilities.</p>
+        <ul>
+          <li><b>Service Domains</b> — the atomic unit of banking capability (e.g. <code>LoanProcessing</code>, <code>PaymentOrder</code>).</li>
+          <li><b>Behavior Qualifiers</b> — the action taken: Initiation, Retrieval, Update, Control, Exchange, Execution, Request, Notification.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Mapping target</h3>
+        <pre><span class="c"># legacy → BIAN</span>
+POST /LOAN_APP_PROC
+   → LoanProcessing / <span class="s">Initiation</span>
+   <span class="c"># /loan-processing/.../initiation</span>
+
+GET  /LOAN_APP_STAT
+   → LoanProcessing / <span class="s">Retrieval</span>
+
+PUT  /LOAN_APPROVAL_UPD
+   → LoanProcessing / <span class="s">Update</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 — BEHAVIOR QUALIFIERS -->
+  <section class="slide">
+    <div class="eyebrow">Domain Primer · Deep Dive</div>
+    <h2>The 8 behavior qualifiers</h2>
+    <p class="muted" style="font-size:18px;margin-bottom:18px;max-width:80ch">Every BIAN service domain exposes its capability through a small, fixed vocabulary of actions. The mapper picks exactly one per endpoint.</p>
+    <div class="cols-3" style="align-content:start">
+      <div class="card"><h3>Initiation</h3><p class="muted">Start a new instance of the service — create, submit, open. <span class="pill g">→ POST</span></p></div>
+      <div class="card"><h3>Retrieval</h3><p class="muted">Read current state — status, balance, details. <span class="pill g">→ GET</span></p></div>
+      <div class="card"><h3>Update</h3><p class="muted">Amend an existing instance — revise terms, post a change. <span class="pill g">→ PUT</span></p></div>
+      <div class="card"><h3>Control</h3><p class="muted">Steer or constrain — suspend, cancel, set a limit. <span class="pill g">→ PUT</span></p></div>
+      <div class="card"><h3>Exchange</h3><p class="muted">Two-way interaction — offer/counter, negotiate. <span class="pill a">→ POST</span></p></div>
+      <div class="card"><h3>Execution</h3><p class="muted">Carry out a fulfilment step — settle, authorize, process. <span class="pill a">→ POST</span></p></div>
+      <div class="card"><h3>Request</h3><p class="muted">Ask another party to act — invoke a downstream service. <span class="pill a">→ POST</span></p></div>
+      <div class="card"><h3>Notification</h3><p class="muted">Push an event or alert outward — inform, signal. <span class="pill a">→ POST</span></p></div>
+    </div>
+  </section>
+
+  <!-- 9 — BIAN DOMAIN CATALOG -->
+  <section class="slide">
+    <div class="eyebrow">Domain Primer · Seed Data</div>
+    <h2>12 seed BIAN service domains</h2>
+    <div class="cols">
+      <div>
+        <table class="domains">
+          <tr><th>Service Domain</th><th>Business Area</th><th>Qualifiers</th></tr>
+          <tr><td>LoanProcessing</td><td>Operations &amp; Execution</td><td>Initiation, Retrieval, Update, Execution</td></tr>
+          <tr><td>CustomerOffer</td><td>Sales &amp; Service</td><td>Initiation, Retrieval, Update</td></tr>
+          <tr><td>ProductBrokering</td><td>Sales &amp; Service</td><td>Initiation, Retrieval</td></tr>
+          <tr><td>PaymentOrder</td><td>Operations &amp; Execution</td><td>Initiation, Retrieval, Update, Control</td></tr>
+          <tr><td>PaymentExecution</td><td>Operations &amp; Execution</td><td>Execution, Retrieval, Control</td></tr>
+          <tr><td>CustomerCurrentAccount</td><td>Products</td><td>Initiation, Retrieval, Update, Control</td></tr>
+        </table>
+      </div>
+      <div>
+        <table class="domains">
+          <tr><th>Service Domain</th><th>Business Area</th><th>Qualifiers</th></tr>
+          <tr><td>SavingsAccount</td><td>Products</td><td>Initiation, Retrieval, Update</td></tr>
+          <tr><td>CardAuthorization</td><td>Cards</td><td>Execution, Retrieval, Control</td></tr>
+          <tr><td>CustomerCreditRating</td><td>Risk &amp; Compliance</td><td>Initiation, Retrieval, Update</td></tr>
+          <tr><td>PartyReferenceDataDirectory</td><td>Reference Data</td><td>Initiation, Retrieval, Update</td></tr>
+          <tr><td>FraudDetection</td><td>Risk &amp; Compliance</td><td>Execution, Retrieval, Control</td></tr>
+          <tr><td>CustomerRelationshipManagement</td><td>Sales &amp; Service</td><td>Initiation, Retrieval, Update</td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:18px;font-size:15px">Defined in <code>data/bian/service_domains.json</code> — extend to BIAN v13's 350+ domains for full production coverage.</p>
+  </section>
+
+  <!-- 10 — ARCHITECTURE -->
+  <section class="slide">
+    <div class="eyebrow">Architecture</div>
+    <h2>High-level architecture</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 1180 520" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+        <defs>
+          <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8"/>
+          </marker>
+          <style>
+            .box{fill:#1e293b;stroke:#334155;stroke-width:1.5;rx:12}
+            .lbl{fill:#e2e8f0;font-size:18px;font-weight:600}
+            .sub{fill:#94a3b8;font-size:13px}
+            .ext{fill:#0b1222;stroke:#a78bfa;stroke-width:1.5}
+            .extl{fill:#c4b5fd;font-size:14px;font-weight:600}
+            .flowl{stroke:#38bdf8;stroke-width:2;fill:none;marker-end:url(#arr)}
+          </style>
+        </defs>
+
+        <!-- pipeline boxes -->
+        <rect class="box" x="20"  y="60" width="180" height="74" rx="12"/>
+        <text class="lbl" x="110" y="92" text-anchor="middle">Legacy Contract</text>
+        <text class="sub" x="110" y="114" text-anchor="middle">YAML · JSON · PDF</text>
+
+        <rect class="box" x="250" y="60" width="170" height="74" rx="12"/>
+        <text class="lbl" x="335" y="92" text-anchor="middle">Parser</text>
+        <text class="sub" x="335" y="114" text-anchor="middle">normalize endpoints</text>
+
+        <rect class="box" x="470" y="60" width="170" height="74" rx="12"/>
+        <text class="lbl" x="555" y="92" text-anchor="middle">Retriever</text>
+        <text class="sub" x="555" y="114" text-anchor="middle">top-K candidates</text>
+
+        <rect class="box" x="690" y="60" width="170" height="74" rx="12"/>
+        <text class="lbl" x="775" y="92" text-anchor="middle">Mapper</text>
+        <text class="sub" x="775" y="114" text-anchor="middle">decision + confidence</text>
+
+        <rect class="box" x="910" y="60" width="250" height="74" rx="12"/>
+        <text class="lbl" x="1035" y="92" text-anchor="middle">OpenAPI Generator</text>
+        <text class="sub" x="1035" y="114" text-anchor="middle">BIAN-aligned 3.0 spec</text>
+
+        <!-- flow arrows -->
+        <line class="flowl" x1="200" y1="97" x2="248" y2="97"/>
+        <line class="flowl" x1="420" y1="97" x2="468" y2="97"/>
+        <line class="flowl" x1="640" y1="97" x2="688" y2="97"/>
+        <line class="flowl" x1="860" y1="97" x2="908" y2="97"/>
+
+        <!-- external services -->
+        <rect class="ext" x="470" y="220" width="170" height="62" rx="12"/>
+        <text class="extl" x="555" y="248" text-anchor="middle">Amazon OpenSearch</text>
+        <text class="sub" x="555" y="268" text-anchor="middle">BIAN vector index (k-NN)</text>
+        <line class="flowl" x1="555" y1="134" x2="555" y2="218" stroke-dasharray="5 4"/>
+
+        <rect class="ext" x="690" y="220" width="170" height="62" rx="12"/>
+        <text class="extl" x="775" y="248" text-anchor="middle">Amazon Bedrock</text>
+        <text class="sub" x="775" y="268" text-anchor="middle">Claude 3 + Titan embed</text>
+        <line class="flowl" x1="775" y1="134" x2="775" y2="218" stroke-dasharray="5 4"/>
+
+        <!-- outputs -->
+        <rect class="box" x="910" y="220" width="250" height="62" rx="12"/>
+        <text class="lbl" x="1035" y="248" text-anchor="middle" font-size="16">Amazon S3 · API Gateway</text>
+        <text class="sub" x="1035" y="268" text-anchor="middle">serve / store specs</text>
+        <line class="flowl" x1="1035" y1="134" x2="1035" y2="218"/>
+
+        <!-- observability band -->
+        <rect x="20" y="360" width="1140" height="120" rx="12" fill="#10203c" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="40" y="392" fill="#38bdf8" font-size="15" font-weight="700" letter-spacing="2">OBSERVABILITY — SINGLE PANE OF GLASS</text>
+        <text x="40" y="424" fill="#cbd5e1" font-size="15">Every run (CLI · FastAPI · Lambda) appends to a shared RunStore →</text>
+        <text x="40" y="450" fill="#94a3b8" font-size="14" class="mono">/metrics · /runs · /dashboard</text>
+        <rect x="820" y="380" width="320" height="80" rx="10" fill="#1e293b" stroke="#334155"/>
+        <text x="980" y="408" fill="#e2e8f0" font-size="14" text-anchor="middle" font-weight="600">Run history · coverage</text>
+        <text x="980" y="430" fill="#94a3b8" font-size="13" text-anchor="middle">confidence · review queue</text>
+        <line class="flowl" x1="590" y1="282" x2="590" y2="358" stroke-dasharray="3 4" opacity="0.7"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 11 — COMPONENTS -->
+  <section class="slide">
+    <div class="eyebrow">Code Map</div>
+    <h2>The <code>bian_rag</code> package</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Pipeline modules</h3>
+        <ul>
+          <li><code>parser.py</code> — legacy contract → endpoints</li>
+          <li><code>embedder.py</code> — Bedrock Titan embeddings</li>
+          <li><code>indexer.py</code> — BIAN domains → OpenSearch</li>
+          <li><code>retriever.py</code> — semantic k-NN search</li>
+          <li><code>mapper.py</code> — Claude mapping agent</li>
+          <li><code>generator.py</code> — OpenAPI 3.0 emitter</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Orchestration & surfaces</h3>
+        <ul>
+          <li><code>pipeline.py</code> — end-to-end CLI orchestrator</li>
+          <li><code>api.py</code> — FastAPI REST + dashboard</li>
+          <li><code>observability.py</code> — RunStore + metrics</li>
+          <li><code>config.py</code> — env-driven settings</li>
+          <li><code>models.py</code> — Pydantic data models</li>
+          <li><code>lambda/handler.py</code> — S3-trigger handler</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 — DATA MODEL -->
+  <section class="slide">
+    <div class="eyebrow">Data Model</div>
+    <h2>Typed, validated, end-to-end</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>LegacyEndpoint</b> — method, path, summary, params, request/response schema</li>
+          <li><b>BIANServiceDomain</b> — name, description, behavior qualifiers, example ops</li>
+          <li><b>BIANCandidate</b> — a domain + its similarity score</li>
+          <li><b>BIANMapping</b> — domain, qualifier, <b>confidence (0–1)</b>, bian_path, reasoning</li>
+          <li><b>EndpointMapping</b> — endpoint + candidates + mapping + <code>needs_review</code></li>
+          <li><b>MappingResult</b> — the full run, with <code>mapped_count</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Pydantic v2</h3>
+        <pre><span class="k">class</span> BIANMapping(BaseModel):
+    service_domain: str
+    behavior_qualifier: str
+    confidence: float = Field(ge=<span class="s">0</span>, le=<span class="s">1</span>)
+    bian_path: str
+    reasoning: str = <span class="s">""</span></pre>
+        <p class="muted" style="margin-top:12px;font-size:15px">Confidence is clamped to [0,1]; every model serializes cleanly to JSON for the API and dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 — CONFIGURATION REFERENCE -->
+  <section class="slide">
+    <div class="eyebrow">Configuration</div>
+    <h2>Environment variables reference</h2>
+    <table class="config">
+      <tr><th>Variable</th><th>Description</th><th>Default</th></tr>
+      <tr><td>AWS_DEFAULT_REGION</td><td>AWS region for Bedrock, OpenSearch, S3</td><td>us-east-1</td></tr>
+      <tr><td>BEDROCK_MODEL_ID</td><td>Bedrock model used for BIAN mapping</td><td>anthropic.claude-3-haiku-20240307-v1:0</td></tr>
+      <tr><td>BEDROCK_EMBED_MODEL_ID</td><td>Bedrock model used for embeddings</td><td>amazon.titan-embed-text-v1</td></tr>
+      <tr><td>OPENSEARCH_HOST</td><td>OpenSearch endpoint URL</td><td>http://localhost:9200</td></tr>
+      <tr><td>OPENSEARCH_INDEX</td><td>Index name for the BIAN vector index</td><td>bian-standards</td></tr>
+      <tr><td>OPENSEARCH_TYPE</td><td>"managed" or "serverless"</td><td>managed</td></tr>
+      <tr><td>S3_BUCKET</td><td>S3 bucket for storing generated specs</td><td>bian-api-docs</td></tr>
+      <tr><td>CONFIDENCE_THRESHOLD</td><td>Mappings below this are flagged for review</td><td>0.75</td></tr>
+      <tr><td>TOP_K_CANDIDATES</td><td>Number of RAG candidates retrieved per endpoint</td><td>3</td></tr>
+    </table>
+    <p class="muted" style="margin-top:18px;font-size:15px">Copy <code>.env.example</code> to <code>.env</code> and adjust — every module reads its settings through <code>bian_rag/config.py</code>.</p>
+  </section>
+
+  <!-- 14 — FLOW: PARSE -->
+  <section class="slide">
+    <div class="eyebrow">Flow 1 of 4</div>
+    <h2>Parsing legacy contracts</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Dispatch by extension — <code>.pdf</code> / <code>.json</code> / YAML</td></tr>
+          <tr><td class="n">2</td><td>Walk <code>paths</code> × HTTP methods into <b>LegacyEndpoint</b>s</td></tr>
+          <tr><td class="n">3</td><td>Extract request schema (OpenAPI 3 <code>requestBody</code> <i>or</i> Swagger 2 body param)</td></tr>
+          <tr><td class="n">4</td><td>Extract response schema (200 / 201 / default)</td></tr>
+          <tr><td class="n">5</td><td>PDF: regex endpoint lines from extracted text</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>One model, many formats</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">Swagger 2.0, OpenAPI 3.x, and PDF all collapse into the same normalized
+        <code>LegacyEndpoint</code> — so everything downstream is format-agnostic.</p>
+        <div style="margin-top:14px">
+          <span class="chip cy">OpenAPI 3.x</span><span class="chip cy">Swagger 2.0</span><span class="chip vi">PDF (pypdf)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 — SAMPLE LEGACY CONTRACT -->
+  <section class="slide">
+    <div class="eyebrow">Sample Input</div>
+    <h2>The legacy contract: <code>legacy_loan_api.yaml</code></h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Swagger 2.0 · 3 endpoints</h3>
+        <pre><span class="k">swagger</span>: <span class="s">"2.0"</span>
+<span class="k">info</span>:
+  <span class="k">title</span>: <span class="s">Legacy Loan Mainframe API</span>
+<span class="k">basePath</span>: <span class="s">/api/v1</span>
+<span class="k">paths</span>:
+  /LOAN_APP_PROC:
+    <span class="k">post</span>: …  <span class="c"># CUST_ID, LOAN_AMT,</span>
+                <span class="c"># LOAN_TERM_MM, PROD_CD</span>
+  /LOAN_APP_STAT:
+    <span class="k">get</span>: …   <span class="c"># query param: APP_ID</span>
+  /LOAN_APPROVAL_UPD:
+    <span class="k">put</span>: …   <span class="c"># APP_ID, APPRV_FLAG,</span>
+                <span class="c"># APPRV_AMT, RATE_PCT, UW_NOTES</span></pre>
+      </div>
+      <div>
+        <ul>
+          <li><code>POST /LOAN_APP_PROC</code> — submit a new loan application; returns <code>APP_ID</code> + <code>STAT_CD</code>.</li>
+          <li><code>GET /LOAN_APP_STAT</code> — check application status by <code>APP_ID</code>; returns status code + date.</li>
+          <li><code>PUT /LOAN_APPROVAL_UPD</code> — record the underwriting decision (approve/decline, amount, rate, notes).</li>
+          <li>Field names are <b>mainframe-style abbreviations</b> — no business context, no BIAN alignment.</li>
+          <li>This is the exact file used by <code>python -m bian_rag.pipeline --input data/samples/legacy_loan_api.yaml</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 — PDF PARSING -->
+  <section class="slide">
+    <div class="eyebrow">Flow 1 · Deep Dive</div>
+    <h2>Parsing contracts that aren't even APIs</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>Many legacy contracts only exist as <b>scanned or exported PDFs</b> — no machine-readable spec at all.</li>
+          <li><code>pypdf</code> extracts the raw text page by page.</li>
+          <li>A tolerant regex recovers endpoint lines like <code>POST /LOAN_APP_PROC - Process a loan</code>.</li>
+          <li>Each match becomes the same <b>LegacyEndpoint</b> used by every other input format.</li>
+          <li>Downstream retrieval, mapping, and generation are <b>completely unaware</b> the source was a PDF.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>parser.py — PDF path</h3>
+        <pre><span class="k">_PDF_ENDPOINT_RE</span> = re.compile(
+  r<span class="s">"^\s*(GET|POST|PUT|PATCH|DELETE)"</span>
+  r<span class="s">"\s+(/\S+)\s*[-:–]?\s*(.*)$"</span>,
+  re.IGNORECASE | re.MULTILINE,
+)
+
+text = <span class="s">"\n"</span>.join(
+  page.extract_text() <span class="k">or</span> <span class="s">""</span>
+  <span class="k">for</span> page <span class="k">in</span> PdfReader(path).pages
+)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 — FLOW: RETRIEVE -->
+  <section class="slide">
+    <div class="eyebrow">Flow 2 of 4</div>
+    <h2>RAG retrieval over BIAN</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Flatten endpoint to search text (method, path, summary, params)</td></tr>
+          <tr><td class="n">2</td><td>Embed with <b>Bedrock Titan</b> → 1536-dim vector</td></tr>
+          <tr><td class="n">3</td><td>k-NN query against the <b>OpenSearch</b> BIAN index</td></tr>
+          <tr><td class="n">4</td><td>Return top-K candidate domains + similarity scores</td></tr>
+        </table>
+        <p class="muted" style="margin-top:18px;font-size:16px">Index is (re)built by <code>python -m bian_rag.indexer</code> — supports local, managed, and serverless OpenSearch.</p>
+      </div>
+      <div class="card">
+        <h3>Why RAG?</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">Retrieval narrows 350+ BIAN domains down to a handful of strong candidates
+        <b>before</b> the LLM call — cutting cost, latency, and hallucination while keeping the
+        knowledge base updatable without retraining.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 — EMBEDDINGS & VECTOR SEARCH -->
+  <section class="slide">
+    <div class="eyebrow">Flow 2 · Deep Dive</div>
+    <h2>Embeddings &amp; k-NN search, end to end</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Endpoint and each BIAN domain are flattened to descriptive text</td></tr>
+          <tr><td class="n">2</td><td><b>Titan</b> maps text → a <b>1536-dimension</b> dense vector</td></tr>
+          <tr><td class="n">3</td><td>OpenSearch stores domain vectors in an HNSW k-NN index</td></tr>
+          <tr><td class="n">4</td><td>Query vector is compared by <b>cosine similarity</b></td></tr>
+          <tr><td class="n">5</td><td>Top <code>TOP_K_CANDIDATES</code> domains returned with scores</td></tr>
+        </table>
+        <p class="muted" style="margin-top:16px;font-size:16px">Semantic — not keyword — match: <code>LOAN_APP_PROC</code> finds <code>LoanProcessing</code> even with no shared substring.</p>
+      </div>
+      <div class="card">
+        <h3>The k-NN query</h3>
+        <pre>{
+  <span class="s">"size"</span>: <span class="s">3</span>,
+  <span class="s">"query"</span>: {
+    <span class="s">"knn"</span>: {
+      <span class="s">"embedding"</span>: {
+        <span class="s">"vector"</span>: [<span class="s">0.013</span>, <span class="s">-0.21</span>, …],
+        <span class="s">"k"</span>: <span class="s">3</span>
+      }
+    }
+  }
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 — INDEXING BIAN STANDARDS -->
+  <section class="slide">
+    <div class="eyebrow">Flow 2 · Setup</div>
+    <h2>Indexing the BIAN standards</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Load the <code>data/bian/service_domains.json</code> seed catalogue</td></tr>
+          <tr><td class="n">2</td><td>Build search text per domain — name + description + qualifiers + example operations</td></tr>
+          <tr><td class="n">3</td><td>Embed each domain with <b>Bedrock Titan</b> → 1536-dim vector</td></tr>
+          <tr><td class="n">4</td><td>Create (or recreate) the <code>bian-standards</code> k-NN index</td></tr>
+          <tr><td class="n">5</td><td>Bulk-index domain documents together with their embeddings</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>python -m bian_rag.indexer</h3>
+        <pre><span class="c">[INFO] Loading BIAN service domains…</span>
+<span class="c">[INFO] Embedding 12 domains via Titan…</span>
+<span class="c">[INFO] Creating k-NN index 'bian-standards'…</span>
+<span class="c">[INFO] Indexing 12 documents…</span>
+✅ <span class="s">Successfully indexed 12 BIAN service domains.</span></pre>
+        <p class="muted" style="margin-top:12px;font-size:15px">Re-run any time the seed catalogue changes — the index is rebuilt from scratch, ready for the retriever to query.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 — FLOW: MAP -->
+  <section class="slide">
+    <div class="eyebrow">Flow 3 of 4</div>
+    <h2>Mapping with Claude on Bedrock</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Build a prompt: the endpoint + retrieved candidate domains</td></tr>
+          <tr><td class="n">2</td><td>Call <b>Claude</b> via the official <code>anthropic[bedrock]</code> SDK</td></tr>
+          <tr><td class="n">3</td><td>Parse structured JSON (robust to prose / code fences)</td></tr>
+          <tr><td class="n">4</td><td>Clamp confidence; default the BIAN path if omitted</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Structured output</h3>
+        <pre>{
+  <span class="s">"service_domain"</span>: <span class="s">"LoanProcessing"</span>,
+  <span class="s">"behavior_qualifier"</span>: <span class="s">"Initiation"</span>,
+  <span class="s">"confidence"</span>: <span class="s">0.94</span>,
+  <span class="s">"bian_path"</span>: <span class="s">"/loan-processing/…"</span>,
+  <span class="s">"reasoning"</span>: <span class="s">"Submits a new loan…"</span>
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 — THE PROMPT -->
+  <section class="slide">
+    <div class="eyebrow">Flow 3 · Deep Dive</div>
+    <h2>The prompt that drives the mapping</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>System prompt (abridged)</h3>
+        <pre><span class="c"># role + constraints</span>
+You are an expert in the BIAN
+Service Landscape. Map legacy
+endpoints to service domains and
+behavior qualifiers.
+
+Respond with ONLY a JSON object:
+- <span class="s">"service_domain"</span> (one of the candidates)
+- <span class="s">"behavior_qualifier"</span>
+- <span class="s">"confidence"</span> (0–1)
+- <span class="s">"bian_path"</span> (kebab-case)
+- <span class="s">"reasoning"</span> (one sentence)</pre>
+      </div>
+      <div class="card">
+        <h3>User message (per endpoint)</h3>
+        <pre>Legacy endpoint:
+  POST /LOAN_APP_PROC
+  Summary: Process a loan application
+  Parameters: […]
+
+Candidate BIAN service domains:
+- LoanProcessing (similarity 0.91): …
+- CustomerOffer (similarity 0.74): …
+- ProductBrokering (similarity 0.61): …
+
+Map this endpoint to the best candidate.</pre>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:16px;font-size:15px">The candidate list is the RAG payload — Claude must pick from it, which keeps the output grounded and constrained.</p>
+  </section>
+
+  <!-- 22 — RESILIENCE -->
+  <section class="slide">
+    <div class="eyebrow">Robustness</div>
+    <h2>Defensive parsing &amp; resilience</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>JSON extraction</b> — a regex pulls the first <code>{…}</code> block, so stray prose or markdown fences don't break parsing.</li>
+          <li><b>Confidence clamping</b> — values are forced into <code>[0, 1]</code> regardless of what the model returns.</li>
+          <li><b>Path fallback</b> — if <code>bian_path</code> is missing, one is synthesized from domain + qualifier in kebab-case.</li>
+          <li><b>Loud failures</b> — if no JSON is found at all, a clear <code>ValueError</code> names the offending endpoint.</li>
+          <li><b>Schema fallback</b> — the generator emits a permissive object schema when no legacy schema exists.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>mapper.py — _parse_mapping</h3>
+        <pre>match = _JSON_RE.search(text)
+<span class="k">if not</span> match:
+    <span class="k">raise</span> ValueError(<span class="s">f"…no JSON…"</span>)
+data = json.loads(match.group(<span class="s">0</span>))
+data[<span class="s">"confidence"</span>] = max(
+  <span class="s">0.0</span>, min(<span class="s">1.0</span>, float(
+    data.get(<span class="s">"confidence"</span>, <span class="s">0.0</span>))))</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 — FLOW: GENERATE -->
+  <section class="slide">
+    <div class="eyebrow">Flow 4 of 4</div>
+    <h2>Generating the BIAN OpenAPI spec</h2>
+    <div class="cols">
+      <div>
+        <table class="flow">
+          <tr><td class="n">1</td><td>Map behavior qualifier → HTTP method (Initiation→POST, Retrieval→GET, Update→PUT…)</td></tr>
+          <tr><td class="n">2</td><td>Build operation: <code>operationId</code>, tags, responses, request body</td></tr>
+          <tr><td class="n">3</td><td>Turn <code>{pathParams}</code> into OpenAPI parameters</td></tr>
+          <tr><td class="n">4</td><td>Reuse the legacy object schema when available; embed confidence + reasoning in the description</td></tr>
+          <tr><td class="n">5</td><td>Serialize to YAML → <code>output/bian_*.yaml</code></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Output path</h3>
+        <pre><span class="c"># BIAN-aligned paths</span>
+/loan-processing/loan-application/
+  {loanApplicationId}/initiation:
+    <span class="k">post</span>:
+      operationId: initiationLoanProcessing
+      responses: { <span class="s">"200"</span>: … }</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24 — QUALIFIER → HTTP METHOD -->
+  <section class="slide">
+    <div class="eyebrow">Flow 4 · Deep Dive</div>
+    <h2>Behavior qualifier → HTTP method</h2>
+    <div class="cols">
+      <div>
+        <table class="config">
+          <tr><th>Behavior Qualifier</th><th>HTTP Method</th></tr>
+          <tr><td>initiation · creation</td><td>POST</td></tr>
+          <tr><td>retrieval</td><td>GET</td></tr>
+          <tr><td>update · control</td><td>PUT</td></tr>
+          <tr><td>exchange · execution</td><td>POST</td></tr>
+          <tr><td>request · notification</td><td>POST</td></tr>
+          <tr><td>termination</td><td>DELETE</td></tr>
+        </table>
+        <p class="muted" style="margin-top:16px;font-size:15px">A small lookup table in <code>generator.py</code>; anything unrecognized defaults safely to <code>POST</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Why this mapping?</h3>
+        <p class="muted" style="font-size:17px;line-height:1.6">BIAN qualifiers describe <i>intent</i>; REST verbs describe <i>mechanics</i>.
+        Retrieval is idempotent and read-only → GET. Update and Control mutate an existing
+        instance → PUT. Initiation and the action-oriented qualifiers create work or side
+        effects → POST. This keeps the generated contract <b style="color:#f8fafc">RESTful and predictable</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 25 — PATH CONVENTIONS -->
+  <section class="slide">
+    <div class="eyebrow">Flow 4 · Conventions</div>
+    <h2>How a BIAN path is constructed</h2>
+    <div class="diagram" style="flex:0 0 auto;margin:8px 0 20px">
+      <svg viewBox="0 0 1180 150" xmlns="http://www.w3.org/2000/svg" style="height:150px">
+        <g font-family="'SF Mono', monospace" font-size="22">
+          <text x="20" y="60" fill="#64748b">/</text>
+          <text x="34" y="60" fill="#38bdf8">loan-processing</text>
+          <text x="244" y="60" fill="#64748b">/</text>
+          <text x="258" y="60" fill="#a78bfa">loan-application</text>
+          <text x="488" y="60" fill="#64748b">/</text>
+          <text x="502" y="60" fill="#fbbf24">{loanApplicationId}</text>
+          <text x="760" y="60" fill="#64748b">/</text>
+          <text x="774" y="60" fill="#34d399">initiation</text>
+        </g>
+        <g font-size="13">
+          <text x="34" y="92" fill="#38bdf8">service domain (kebab)</text>
+          <text x="258" y="92" fill="#a78bfa">resource / control record</text>
+          <text x="502" y="92" fill="#fbbf24">instance reference</text>
+          <text x="774" y="118" fill="#34d399">behavior qualifier</text>
+          <line x1="774" y1="100" x2="774" y2="108" stroke="#34d399" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>Domain &amp; qualifier are lowered to <b>kebab-case</b> via a regex word-boundary split.</li>
+          <li><code>{pathParams}</code> become typed OpenAPI <code>path</code> parameters automatically.</li>
+          <li>The <code>operationId</code> is <code>qualifier + ServiceDomain</code>, e.g. <code>initiationLoanProcessing</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>generator.py</h3>
+        <pre><span class="k">def</span> _kebab(name):
+  <span class="k">return</span> re.sub(
+    r<span class="s">"(?&lt;!^)(?=[A-Z])"</span>, <span class="s">"-"</span>, name
+  ).lower().replace(<span class="s">" "</span>, <span class="s">"-"</span>)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 26 — SAMPLE GENERATED SPEC -->
+  <section class="slide">
+    <div class="eyebrow">Output</div>
+    <h2>Generated BIAN OpenAPI spec (excerpt)</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>output/bian_legacy_loan_api.yaml</h3>
+        <pre><span class="k">paths</span>:
+  /loan-processing/loan-application/{loanApplicationId}/initiation:
+    <span class="k">post</span>:
+      operationId: initiationLoanProcessing
+      summary: <span class="s">"LoanProcessing — Initiation"</span>
+      description: |
+        Submits a new consumer loan application
+        for underwriting.
+        <span class="c"># confidence: 0.94</span>
+      requestBody:
+        $ref: <span class="s">'#/components/schemas/LoanProcessingInitiation'</span>
+      responses:
+        <span class="s">"200"</span>: { description: <span class="s">Created</span> }</pre>
+      </div>
+      <div>
+        <ul>
+          <li>Behavior qualifier → HTTP method: <b>Initiation→POST</b>, <b>Retrieval→GET</b>, <b>Update→PUT</b>.</li>
+          <li>Confidence &amp; reasoning from the mapper are embedded directly in the operation <code>description</code>.</li>
+          <li>The legacy request/response schemas (<code>CUST_ID</code>, <code>LOAN_AMT</code>, …) are reused as <code>components/schemas</code>.</li>
+          <li>All 3 endpoints land under <code>/loan-processing/loan-application/{loanApplicationId}/…</code>.</li>
+          <li>Output is valid OpenAPI 3.0.3 — ready for Swagger UI, codegen, or API Gateway import.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 27 — BEFORE / AFTER -->
+  <section class="slide">
+    <div class="eyebrow">Transformation</div>
+    <h2>Before vs. after — all 3 endpoints</h2>
+    <table class="compare">
+      <tr><th>Legacy Endpoint</th><th class="arrow"></th><th>BIAN Path</th><th>Domain / Qualifier</th><th>Confidence</th></tr>
+      <tr>
+        <td><code>POST /LOAN_APP_PROC</code></td><td class="arrow">→</td>
+        <td><code>/loan-processing/loan-application/{id}/initiation</code></td>
+        <td>LoanProcessing / Initiation</td><td><span class="pill g">0.94</span></td>
+      </tr>
+      <tr>
+        <td><code>GET /LOAN_APP_STAT</code></td><td class="arrow">→</td>
+        <td><code>/loan-processing/loan-application/{id}/retrieval</code></td>
+        <td>LoanProcessing / Retrieval</td><td><span class="pill g">0.89</span></td>
+      </tr>
+      <tr>
+        <td><code>PUT /LOAN_APPROVAL_UPD</code></td><td class="arrow">→</td>
+        <td><code>/loan-processing/loan-application/{id}/update</code></td>
+        <td>LoanProcessing / Update</td><td><span class="pill g">0.88</span></td>
+      </tr>
+    </table>
+    <div class="card" style="margin-top:24px">
+      <h3>What changed — and what didn't</h3>
+      <p class="muted" style="font-size:17px;line-height:1.6">Paths and operation IDs now follow the BIAN service landscape, and every operation carries
+      a human-readable description plus a confidence score. <b style="color:#f8fafc">Request and response field names are preserved</b> —
+      so existing client payloads keep working while the contract becomes self-describing and standards-aligned.</p>
+    </div>
+  </section>
+
+  <!-- 28 — SEQUENCE -->
+  <section class="slide">
+    <div class="eyebrow">End-to-End</div>
+    <h2>One endpoint, end to end</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 1180 470" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="sa" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8"/></marker>
+          <marker id="sa2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#a78bfa"/></marker>
+        </defs>
+        <!-- lifelines -->
+        <g font-size="15" font-weight="600" fill="#e2e8f0" text-anchor="middle">
+          <rect x="40"  y="20" width="150" height="42" rx="8" fill="#1e293b" stroke="#334155"/><text x="115" y="46">Pipeline</text>
+          <rect x="290" y="20" width="150" height="42" rx="8" fill="#1e293b" stroke="#334155"/><text x="365" y="46">Retriever</text>
+          <rect x="540" y="20" width="150" height="42" rx="8" fill="#0b1222" stroke="#a78bfa"/><text x="615" y="46" fill="#c4b5fd">OpenSearch</text>
+          <rect x="790" y="20" width="150" height="42" rx="8" fill="#0b1222" stroke="#a78bfa"/><text x="865" y="46" fill="#c4b5fd">Bedrock/Claude</text>
+          <rect x="1010" y="20" width="150" height="42" rx="8" fill="#1e293b" stroke="#334155"/><text x="1085" y="46">Generator</text>
+        </g>
+        <g stroke="#334155" stroke-width="1.5" stroke-dasharray="4 5">
+          <line x1="115" y1="62" x2="115" y2="440"/><line x1="365" y1="62" x2="365" y2="440"/>
+          <line x1="615" y1="62" x2="615" y2="440"/><line x1="865" y1="62" x2="865" y2="440"/>
+          <line x1="1085" y1="62" x2="1085" y2="440"/>
+        </g>
+        <g font-size="13" fill="#cbd5e1">
+          <line x1="115" y1="100" x2="363" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#sa)"/>
+          <text x="120" y="92">retrieve(endpoint)</text>
+          <line x1="365" y1="140" x2="613" y2="140" stroke="#a78bfa" stroke-width="2" marker-end="url(#sa2)"/>
+          <text x="370" y="132" fill="#c4b5fd">k-NN(vector, k=3)</text>
+          <line x1="613" y1="180" x2="367" y2="180" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sa2)"/>
+          <text x="370" y="172" fill="#94a3b8">top-K candidates</text>
+          <line x1="365" y1="220" x2="117" y2="220" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sa)"/>
+          <text x="120" y="212">candidates</text>
+          <line x1="115" y1="270" x2="863" y2="270" stroke="#a78bfa" stroke-width="2" marker-end="url(#sa2)"/>
+          <text x="120" y="262" fill="#c4b5fd">map_endpoint(endpoint, candidates)</text>
+          <line x1="863" y1="310" x2="117" y2="310" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sa2)"/>
+          <text x="120" y="302" fill="#94a3b8">BIANMapping {domain, qualifier, confidence}</text>
+          <line x1="115" y1="360" x2="1083" y2="360" stroke="#38bdf8" stroke-width="2" marker-end="url(#sa)"/>
+          <text x="120" y="352">generate(mappings) → OpenAPI 3.0 YAML</text>
+          <line x1="115" y1="405" x2="1083" y2="405" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.7"/>
+          <text x="120" y="397" fill="#64748b">RunStore.record(result) → dashboard</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 29 — CLI DEMO -->
+  <section class="slide">
+    <div class="eyebrow">Demo · CLI</div>
+    <h2>Running the pipeline end to end</h2>
+    <div class="card" style="flex:1">
+      <h3>python -m bian_rag.pipeline --input data/samples/legacy_loan_api.yaml</h3>
+      <pre><span class="c">[INFO] Parsing legacy API contract: legacy_loan_api.yaml</span>
+<span class="c">[INFO] Extracted 3 endpoints</span>
+
+<span class="c">[INFO] Processing: POST /LOAN_APP_PROC</span>
+<span class="c">[INFO] Top candidates: LoanProcessing (0.91), CustomerOffer (0.74), ProductBrokering (0.61)</span>
+<span class="c">[INFO] Mapped → LoanProcessing / Initiation (confidence: 0.94)</span>
+<span class="c">[INFO] BIAN path: /loan-processing/loan-application/{loanApplicationId}/initiation</span>
+
+<span class="c">[INFO] Processing: GET /LOAN_APP_STAT</span>
+<span class="c">[INFO] Mapped → LoanProcessing / Retrieval (confidence: 0.89)</span>
+
+<span class="c">[INFO] Processing: PUT /LOAN_APPROVAL_UPD</span>
+<span class="c">[INFO] Mapped → LoanProcessing / Update (confidence: 0.88)</span>
+
+✅ <span class="s">[SUCCESS] Mapped 3/3 endpoints in 4.2s</span>
+✅ <span class="s">[SUCCESS] OpenAPI spec saved to: output/bian_legacy_loan_api.yaml</span></pre>
+    </div>
+  </section>
+
+  <!-- 30 — CONFIDENCE / HITL -->
+  <section class="slide">
+    <div class="eyebrow">Trust & Safety</div>
+    <h2>Confidence &amp; human-in-the-loop</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>Claude returns a <b>confidence score</b> with every mapping.</li>
+          <li>Below <code>CONFIDENCE_THRESHOLD</code> (default <b>0.75</b>) → <code>needs_review = true</code>.</li>
+          <li>Flagged endpoints land in the dashboard's <b>review queue</b>.</li>
+          <li>High-confidence mappings flow straight through to the generated spec.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Decision bands</h3>
+        <p style="margin:10px 0"><span class="pill g">≥ 0.75</span> &nbsp; auto-approve → emit operation</p>
+        <p style="margin:10px 0"><span class="pill a">0.50 – 0.75</span> &nbsp; flag for human review</p>
+        <p style="margin:10px 0"><span class="pill r">&lt; 0.50</span> &nbsp; low trust — surfaced prominently</p>
+        <p class="muted" style="margin-top:14px;font-size:15px">The threshold is fully configurable per environment.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 31 — DASHBOARD SCREENSHOT -->
+  <section class="slide">
+    <div class="eyebrow">Demo · Observability</div>
+    <h2>Single pane of glass</h2>
+    <div class="shot"><img src="assets/dashboard.png" alt="Observability dashboard"></div>
+  </section>
+
+  <!-- 32 — DASHBOARD EXPLAINED -->
+  <section class="slide">
+    <div class="eyebrow">Demo · Walkthrough</div>
+    <h2>What the dashboard tells you</h2>
+    <div class="cols-3" style="flex:1;align-content:start">
+      <div class="card"><h3>KPI cards</h3><p class="muted">Total runs, endpoints processed, mapped %, average confidence, and the size of the review backlog — at a glance.</p></div>
+      <div class="card"><h3>Coverage charts</h3><p class="muted">Mappings broken down by BIAN service domain and by behavior qualifier — see where your estate concentrates.</p></div>
+      <div class="card"><h3>Recent runs</h3><p class="muted">A live history table: source, mapped/total, review count, and average confidence per run.</p></div>
+      <div class="card"><h3>Review queue</h3><p class="muted">Every low-confidence endpoint with its source, proposed BIAN path, and score — the human's work list.</p></div>
+      <div class="card"><h3>Shared store</h3><p class="muted">CLI, API, and Lambda all append to one <code>runs.jsonl</code> — no matter how a run was triggered, it shows here.</p></div>
+      <div class="card"><h3>Auto-refresh</h3><p class="muted">Polls <code>/metrics</code> every 15s; raw JSON is available at <code>/metrics</code> and <code>/runs</code> for piping elsewhere.</p></div>
+    </div>
+  </section>
+
+  <!-- 33 — METRICS JSON -->
+  <section class="slide">
+    <div class="eyebrow">Demo · Data</div>
+    <h2>The data behind the dashboard: <code>GET /metrics</code></h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Aggregated across every run</h3>
+        <pre>{
+  <span class="s">"total_runs"</span>: <span class="s">4</span>,
+  <span class="s">"total_endpoints"</span>: <span class="s">11</span>,
+  <span class="s">"total_mapped"</span>: <span class="s">11</span>,
+  <span class="s">"total_needs_review"</span>: <span class="s">3</span>,
+  <span class="s">"mapped_rate"</span>: <span class="s">1.0</span>,
+  <span class="s">"avg_confidence"</span>: <span class="s">0.83</span>,
+  <span class="s">"by_service_domain"</span>: {
+    <span class="s">"LoanProcessing"</span>: <span class="s">3</span>,
+    <span class="s">"PaymentOrder"</span>: <span class="s">2</span>, …
+  },
+  <span class="s">"by_behavior_qualifier"</span>: { <span class="s">"Initiation"</span>: <span class="s">4</span>, … },
+  <span class="s">"recent_runs"</span>: [ … ],
+  <span class="s">"review_queue"</span>: [ … ]
+}</pre>
+      </div>
+      <div>
+        <ul>
+          <li>Computed on demand by <code>RunStore.summary()</code> from the append-only <code>runs.jsonl</code> log.</li>
+          <li><code>GET /runs</code> returns the full per-run history, most recent first.</li>
+          <li>The dashboard simply polls <code>/metrics</code> every 15s and renders it — no server-side state.</li>
+          <li>Any tool (Grafana, a notebook, a CI gate) can consume the same JSON.</li>
+          <li>Empty-store safe: zero runs returns well-formed zeros, not an error.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 34 — API & DEPLOY -->
+  <section class="slide">
+    <div class="eyebrow">Surfaces & Deployment</div>
+    <h2>Run it your way</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Interactive — FastAPI</h3>
+        <pre><span class="c"># serve API + dashboard</span>
+uvicorn bian_rag.api:app --port 8000
+
+POST /map        <span class="c"># upload a contract</span>
+GET  /dashboard  <span class="c"># single pane of glass</span>
+GET  /metrics    <span class="c"># aggregate JSON</span>
+GET  /runs       <span class="c"># full history</span></pre>
+      </div>
+      <div class="card">
+        <h3>Event-driven — Lambda</h3>
+        <pre><span class="c"># drop a contract in S3 →</span>
+<span class="c"># Lambda maps it &amp; writes the</span>
+<span class="c"># BIAN spec back to output/</span>
+
+S3 ObjectCreated
+   → handler(event)
+   → s3://bucket/output/bian_*.yaml</pre>
+        <p class="muted" style="margin-top:10px;font-size:15px">Same pipeline, same RunStore, zero code changes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 35 — API REFERENCE -->
+  <section class="slide">
+    <div class="eyebrow">Surfaces · Reference</div>
+    <h2>The REST API at a glance</h2>
+    <table class="config">
+      <tr><th>Method &amp; Path</th><th>Purpose</th><th>Returns</th></tr>
+      <tr><td>POST /map</td><td>Upload a legacy contract; run the full pipeline</td><td>Mappings + generated OpenAPI YAML</td></tr>
+      <tr><td>GET /dashboard</td><td>Single-pane-of-glass observability UI</td><td>HTML</td></tr>
+      <tr><td>GET /metrics</td><td>Aggregated stats across all runs</td><td>JSON summary</td></tr>
+      <tr><td>GET /runs</td><td>Full run history, most recent first</td><td>JSON array</td></tr>
+      <tr><td>GET /health</td><td>Liveness probe</td><td>{"status": "ok"}</td></tr>
+      <tr><td>GET /docs</td><td>Interactive Swagger UI (FastAPI built-in)</td><td>HTML</td></tr>
+    </table>
+    <div class="card" style="margin-top:22px">
+      <h3>POST /map — error handling</h3>
+      <p class="muted" style="font-size:16px;line-height:1.6">Unparseable contracts return <code>400</code> with the parser's message; contracts where nothing maps return <code>422</code>.
+      The uploaded file is written to a temp path and always cleaned up in a <code>finally</code> block.</p>
+    </div>
+  </section>
+
+  <!-- 36 — LAMBDA FLOW -->
+  <section class="slide">
+    <div class="eyebrow">Surfaces · Event-Driven</div>
+    <h2>The S3-triggered Lambda flow</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 1180 360" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+        <defs>
+          <marker id="larr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8"/></marker>
+        </defs>
+        <rect x="20" y="120" width="200" height="80" rx="12" fill="#0b1222" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="120" y="150" text-anchor="middle" fill="#c4b5fd" font-size="17" font-weight="600">S3 bucket</text>
+        <text x="120" y="174" text-anchor="middle" fill="#94a3b8" font-size="13">legacy contract uploaded</text>
+
+        <rect x="300" y="120" width="200" height="80" rx="12" fill="#1e293b" stroke="#334155"/>
+        <text x="400" y="150" text-anchor="middle" fill="#e2e8f0" font-size="17" font-weight="600">Lambda</text>
+        <text x="400" y="174" text-anchor="middle" fill="#94a3b8" font-size="13">handler(event)</text>
+
+        <rect x="580" y="120" width="200" height="80" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="680" y="150" text-anchor="middle" fill="#e2e8f0" font-size="17" font-weight="600">MappingPipeline</text>
+        <text x="680" y="174" text-anchor="middle" fill="#94a3b8" font-size="13">parse→retrieve→map→gen</text>
+
+        <rect x="860" y="60" width="300" height="70" rx="12" fill="#0b1222" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="1010" y="90" text-anchor="middle" fill="#c4b5fd" font-size="16" font-weight="600">S3 → output/bian_*.yaml</text>
+        <text x="1010" y="112" text-anchor="middle" fill="#94a3b8" font-size="13">generated BIAN spec written back</text>
+
+        <rect x="860" y="190" width="300" height="70" rx="12" fill="#10203c" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="1010" y="220" text-anchor="middle" fill="#38bdf8" font-size="16" font-weight="600">RunStore → runs.jsonl</text>
+        <text x="1010" y="242" text-anchor="middle" fill="#94a3b8" font-size="13">same dashboard as CLI &amp; API</text>
+
+        <line x1="220" y1="160" x2="298" y2="160" stroke="#38bdf8" stroke-width="2" marker-end="url(#larr)"/>
+        <line x1="500" y1="160" x2="578" y2="160" stroke="#38bdf8" stroke-width="2" marker-end="url(#larr)"/>
+        <line x1="780" y1="150" x2="858" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#larr)"/>
+        <line x1="780" y1="172" x2="858" y2="220" stroke="#38bdf8" stroke-width="2" marker-end="url(#larr)"/>
+        <text x="120" y="250" text-anchor="middle" fill="#64748b" font-size="13">ObjectCreated event</text>
+      </svg>
+    </div>
+    <p class="muted" style="font-size:16px;text-align:center">Identical pipeline, identical run store — drop a file in S3 and the BIAN spec appears alongside it, fully observable.</p>
+  </section>
+
+  <!-- 37 — SECURITY & IAM -->
+  <section class="slide">
+    <div class="eyebrow">Security</div>
+    <h2>IAM &amp; security model</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>Least-privilege IAM</b> — Bedrock <code>InvokeModel</code> scoped to the specific model ARNs in use.</li>
+          <li><b>OpenSearch</b> access via SigV4-signed requests (managed) or serverless data-access policies.</li>
+          <li><b>S3</b> permissions scoped to the <code>bian-api-docs</code> bucket and <code>output/</code> prefix only.</li>
+          <li><b>Lambda execution role</b> bundles exactly these three permissions — nothing broader.</li>
+          <li><b>No long-lived secrets</b> — credentials come from the IAM role; <code>.env</code> only holds non-secret config.</li>
+          <li><b>Tests run with zero AWS access</b> — Bedrock and OpenSearch clients are fully mocked.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Example Lambda execution policy</h3>
+        <pre>{
+  <span class="s">"Effect"</span>: <span class="s">"Allow"</span>,
+  <span class="s">"Action"</span>: [<span class="s">"bedrock:InvokeModel"</span>],
+  <span class="s">"Resource"</span>: <span class="s">"arn:aws:bedrock:*::foundation-model/anthropic.*"</span>
+},
+{
+  <span class="s">"Effect"</span>: <span class="s">"Allow"</span>,
+  <span class="s">"Action"</span>: [<span class="s">"s3:GetObject"</span>, <span class="s">"s3:PutObject"</span>],
+  <span class="s">"Resource"</span>: <span class="s">"arn:aws:s3:::bian-api-docs/*"</span>
+},
+{
+  <span class="s">"Effect"</span>: <span class="s">"Allow"</span>,
+  <span class="s">"Action"</span>: [<span class="s">"es:ESHttp*"</span>],
+  <span class="s">"Resource"</span>: <span class="s">"arn:aws:es:*:*:domain/bian-standards/*"</span>
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 38 — PRODUCTION TOPOLOGY -->
+  <section class="slide">
+    <div class="eyebrow">Deployment</div>
+    <h2>A production topology</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 1180 420" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+        <defs>
+          <marker id="parr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8"/></marker>
+        </defs>
+        <rect x="20" y="30" width="1140" height="360" rx="14" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+        <text x="44" y="58" fill="#475569" font-size="13" letter-spacing="2" font-weight="700">AWS ACCOUNT · VPC</text>
+
+        <rect x="60" y="90" width="180" height="70" rx="10" fill="#1e293b" stroke="#334155"/>
+        <text x="150" y="120" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="600">API Gateway</text>
+        <text x="150" y="142" text-anchor="middle" fill="#94a3b8" font-size="12">HTTPS ingress</text>
+
+        <rect x="300" y="70" width="190" height="52" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="395" y="102" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="600">FastAPI (ECS/Lambda)</text>
+        <rect x="300" y="138" width="190" height="52" rx="10" fill="#0b1222" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="395" y="170" text-anchor="middle" fill="#c4b5fd" font-size="15" font-weight="600">S3-triggered Lambda</text>
+
+        <rect x="560" y="104" width="180" height="70" rx="10" fill="#10203c" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="650" y="134" text-anchor="middle" fill="#38bdf8" font-size="15" font-weight="600">MappingPipeline</text>
+        <text x="650" y="156" text-anchor="middle" fill="#94a3b8" font-size="12">shared core</text>
+
+        <rect x="820" y="70" width="300" height="46" rx="10" fill="#0b1222" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="970" y="98" text-anchor="middle" fill="#c4b5fd" font-size="14" font-weight="600">Amazon Bedrock — Claude + Titan</text>
+        <rect x="820" y="126" width="300" height="46" rx="10" fill="#0b1222" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="970" y="154" text-anchor="middle" fill="#c4b5fd" font-size="14" font-weight="600">OpenSearch — BIAN k-NN index</text>
+        <rect x="820" y="182" width="300" height="46" rx="10" fill="#1e293b" stroke="#334155"/>
+        <text x="970" y="210" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="600">Amazon S3 — contracts &amp; specs</text>
+
+        <rect x="300" y="250" width="440" height="60" rx="10" fill="#10203c" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="520" y="278" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="600">RunStore → runs.jsonl (→ DynamoDB at scale)</text>
+        <text x="520" y="298" text-anchor="middle" fill="#94a3b8" font-size="12">feeds /metrics · /runs · /dashboard</text>
+
+        <line x1="240" y1="125" x2="298" y2="115" stroke="#38bdf8" stroke-width="2" marker-end="url(#parr)"/>
+        <line x1="490" y1="120" x2="558" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#parr)"/>
+        <line x1="490" y1="164" x2="558" y2="150" stroke="#38bdf8" stroke-width="2" marker-end="url(#parr)"/>
+        <line x1="740" y1="120" x2="818" y2="98" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#parr)"/>
+        <line x1="740" y1="140" x2="818" y2="150" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#parr)"/>
+        <line x1="740" y1="160" x2="818" y2="205" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#parr)"/>
+        <line x1="650" y1="174" x2="600" y2="248" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 4" marker-end="url(#parr)"/>
+      </svg>
+    </div>
+    <p class="muted" style="font-size:15px;text-align:center">One pipeline core behind two surfaces (synchronous API, asynchronous events), fronted by managed AWS services.</p>
+  </section>
+
+  <!-- 39 — TECH STACK -->
+  <section class="slide">
+    <div class="eyebrow">Under the Hood</div>
+    <h2>Technology stack</h2>
+    <div class="cols-3" style="flex:1;align-content:start">
+      <div class="card"><h3>AI / ML</h3>
+        <div><span class="chip vi">Claude 3 (Bedrock)</span><span class="chip vi">Titan Embeddings</span><span class="chip vi">anthropic[bedrock]</span></div></div>
+      <div class="card"><h3>Retrieval</h3>
+        <div><span class="chip cy">OpenSearch k-NN</span><span class="chip cy">1536-dim vectors</span><span class="chip cy">managed / serverless</span></div></div>
+      <div class="card"><h3>Service</h3>
+        <div><span class="chip">FastAPI</span><span class="chip">uvicorn</span><span class="chip">AWS Lambda</span><span class="chip">Amazon S3</span></div></div>
+      <div class="card"><h3>Core</h3>
+        <div><span class="chip">Python 3.11</span><span class="chip">Pydantic v2</span><span class="chip">PyYAML</span><span class="chip">pypdf</span></div></div>
+      <div class="card"><h3>Dashboard</h3>
+        <div><span class="chip cy">Chart.js</span><span class="chip">JSONL run store</span><span class="chip">vanilla JS</span></div></div>
+      <div class="card"><h3>Quality</h3>
+        <div><span class="chip g">pytest</span><span class="chip g">mocked AWS</span><span class="chip g">32 tests</span></div></div>
+    </div>
+  </section>
+
+  <!-- 40 — TESTING -->
+  <section class="slide">
+    <div class="eyebrow">Quality</div>
+    <h2>Tested without an AWS account</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>32 tests</b>, all passing — across parser, mapper, generator, observability, and API.</li>
+          <li>All AWS calls are <b>mocked</b> — Bedrock and OpenSearch are injected, so CI needs no cloud credentials.</li>
+          <li>FastAPI endpoints tested via <code>TestClient</code> against an isolated RunStore.</li>
+          <li>End-to-end pipeline smoke-tested on the sample loan contract.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>pytest tests/ -v</h3>
+        <pre><span class="c"># 32 passed in ~1.1s</span>
+test_parser ........ <span class="s">PASSED</span>
+test_mapper ........ <span class="s">PASSED</span>
+test_generator ..... <span class="s">PASSED</span>
+test_observability . <span class="s">PASSED</span>
+test_api ........... <span class="s">PASSED</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 41 — COST & PERFORMANCE -->
+  <section class="slide">
+    <div class="eyebrow">Operational Considerations</div>
+    <h2>Cost &amp; performance</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Latency budget (3 endpoints)</h3>
+        <table class="flow">
+          <tr><td>Parse contract</td><td class="muted" style="text-align:right">&lt; 50ms</td></tr>
+          <tr><td>Embed + retrieve (×3)</td><td class="muted" style="text-align:right">~0.6s</td></tr>
+          <tr><td>Claude mapping (×3)</td><td class="muted" style="text-align:right">~3.4s</td></tr>
+          <tr><td>Generate OpenAPI spec</td><td class="muted" style="text-align:right">&lt; 100ms</td></tr>
+          <tr><td><b>Total</b></td><td style="text-align:right"><b>~4.2s</b></td></tr>
+        </table>
+      </div>
+      <div>
+        <ul>
+          <li><b>Claude 3 Haiku</b> keeps per-endpoint mapping cost low — ideal for high-volume estates.</li>
+          <li><b>RAG narrows the field first</b>, so the LLM only reasons over <code>TOP_K_CANDIDATES</code> (default 3) domains, not all 350+.</li>
+          <li><b>Titan embeddings</b> are cheap and can be cached or batched across runs.</li>
+          <li><b>Horizontal scale</b> — Lambda invocations and OpenSearch queries both scale independently.</li>
+          <li><b>Re-indexing</b> the BIAN catalogue is a one-time or occasional cost, not a per-mapping cost.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 42 — EXTENSIBILITY -->
+  <section class="slide">
+    <div class="eyebrow">Customization</div>
+    <h2>Built to be extended</h2>
+    <div class="cols-3" style="flex:1;align-content:start">
+      <div class="card"><h3>More BIAN domains</h3><p class="muted">Add entries to <code>service_domains.json</code> and re-run the indexer — no code change. Scale from 12 seed domains to the full 350+.</p></div>
+      <div class="card"><h3>Swap the model</h3><p class="muted">Point <code>BEDROCK_MODEL_ID</code> at a stronger Claude for tricky estates, or a cheaper one for bulk. The mapper is model-agnostic.</p></div>
+      <div class="card"><h3>New input formats</h3><p class="muted">Add a branch to the parser (GraphQL SDL, WSDL, Postman) that emits <code>LegacyEndpoint</code>s — everything downstream just works.</p></div>
+      <div class="card"><h3>Different vector store</h3><p class="muted">The retriever is an interface; drop in pgvector, Pinecone, or FAISS behind the same <code>retrieve()</code> call.</p></div>
+      <div class="card"><h3>Durable run store</h3><p class="muted">Replace the JSONL <code>RunStore</code> with DynamoDB or OpenSearch for multi-instance, multi-region history.</p></div>
+      <div class="card"><h3>Custom qualifiers</h3><p class="muted">Extend the qualifier → HTTP-method table to cover bank-specific or extended BIAN behavior qualifiers.</p></div>
+    </div>
+  </section>
+
+  <!-- 43 — ROADMAP -->
+  <section class="slide">
+    <div class="eyebrow">What's Next</div>
+    <h2>Roadmap &amp; known gaps</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Hardening</h3>
+        <ul>
+          <li>Add CI (GitHub Actions) + <code>pyproject.toml</code></li>
+          <li>Separate request vs. response schemas in the generator</li>
+          <li>Validate Claude's domain against the candidate set</li>
+          <li>Resolve nested <code>$ref</code> schemas on reuse</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Scale & reach</h3>
+        <ul>
+          <li>Load the full <b>BIAN v13</b> catalogue (350+ domains)</li>
+          <li>Persist runs to DynamoDB / OpenSearch for multi-instance</li>
+          <li>Batch mapping + caching for large estates</li>
+          <li>Export review decisions back as training feedback</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 44 — GLOSSARY -->
+  <section class="slide">
+    <div class="eyebrow">Reference</div>
+    <h2>Glossary of key terms</h2>
+    <div class="cols">
+      <div>
+        <table class="config">
+          <tr><th>Term</th><th>Meaning</th></tr>
+          <tr><td>BIAN</td><td>Banking Industry Architecture Network — a banking service standard</td></tr>
+          <tr><td>Service Domain</td><td>Atomic unit of banking capability (e.g. LoanProcessing)</td></tr>
+          <tr><td>Behavior Qualifier</td><td>The action taken on a domain (Initiation, Retrieval…)</td></tr>
+          <tr><td>RAG</td><td>Retrieval-Augmented Generation — ground the LLM in retrieved facts</td></tr>
+          <tr><td>k-NN</td><td>k-Nearest-Neighbour vector similarity search</td></tr>
+        </table>
+      </div>
+      <div>
+        <table class="config">
+          <tr><th>Term</th><th>Meaning</th></tr>
+          <tr><td>Embedding</td><td>A dense numeric vector representing text meaning</td></tr>
+          <tr><td>Bedrock</td><td>AWS managed service for foundation models (Claude, Titan)</td></tr>
+          <tr><td>Confidence</td><td>The mapper's self-scored certainty, 0–1</td></tr>
+          <tr><td>HITL</td><td>Human-in-the-loop — review step for low-confidence output</td></tr>
+          <tr><td>RunStore</td><td>Append-only log of every pipeline run, backing the dashboard</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 45 — CLOSING -->
+  <section class="slide center">
+    <div class="eyebrow">Thank You</div>
+    <h1>From legacy chaos<br>to BIAN clarity.</h1>
+    <p class="lead" style="margin-top:18px">Parse · Retrieve · Map · Generate · Review · Observe —<br>an agentic, RAG-powered path to BIAN-compliant APIs.</p>
+    <div class="kpis" style="justify-content:center">
+      <div class="kpi"><div class="v" style="color:var(--cyan)">/dashboard</div><div class="l">Single pane of glass</div></div>
+      <div class="kpi"><div class="v" style="color:var(--green)">Draft PR #2</div><div class="l">Observability shipped</div></div>
+    </div>
+    <p class="muted" style="margin-top:24px;font-size:15px">github.com/varunmaggo/bian-agentic-api-mapper</p>
+  </section>
+
+</div>
+
+<div class="footer">
+  <span class="brand">BIAN Agentic API Mapper</span>
+  <span id="counter">1 / 45</span>
+</div>
+<div class="hint">← → / Space to navigate · F fullscreen</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('a')) show(i + 1); });
+  show(0);
+</script>
+</body>
+</html>

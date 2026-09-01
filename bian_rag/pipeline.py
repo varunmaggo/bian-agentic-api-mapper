@@ -14,6 +14,7 @@ from .config import settings
 from .generator import BIANOpenAPIGenerator
 from .mapper import BIANMapper
 from .models import EndpointMapping, MappingResult
+from .observability import RunStore
 from .parser import LegacyAPIParser
 from .retriever import BIANRetriever
 
@@ -27,11 +28,13 @@ class MappingPipeline:
         retriever: Optional[BIANRetriever] = None,
         mapper: Optional[BIANMapper] = None,
         generator: Optional[BIANOpenAPIGenerator] = None,
+        run_store: Optional[RunStore] = None,
     ):
         self.parser = parser or LegacyAPIParser()
         self._retriever = retriever
         self._mapper = mapper
         self.generator = generator or BIANOpenAPIGenerator()
+        self._run_store = run_store
 
     @property
     def retriever(self) -> BIANRetriever:
@@ -44,6 +47,12 @@ class MappingPipeline:
         if self._mapper is None:
             self._mapper = BIANMapper()
         return self._mapper
+
+    @property
+    def run_store(self) -> RunStore:
+        if self._run_store is None:
+            self._run_store = RunStore()
+        return self._run_store
 
     def run(self, input_path: str | Path) -> MappingResult:
         input_path = Path(input_path)
@@ -75,6 +84,8 @@ class MappingPipeline:
             except Exception:
                 logger.exception("Failed to map %s %s", endpoint.method, endpoint.path)
             result.endpoint_mappings.append(em)
+
+        self.run_store.record(result)
         return result
 
     def generate_spec(self, result: MappingResult, output_dir: str | Path = "output") -> Path:
